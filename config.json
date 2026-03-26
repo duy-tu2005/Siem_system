@@ -1,0 +1,154 @@
+{
+  "system": "Minimal SIEM System",
+  "version": "1.0.0",
+  "created": "2026-03-25",
+  "architecture": "Three-tier (Agent → Server → UI)",
+  
+  "components": {
+    "agent": {
+      "file": "client/agent.py",
+      "language": "Python 3",
+      "description": "Collects Windows Event Logs and sends to server",
+      "dependencies": ["pywin32", "requests"],
+      "features": [
+        "Monitors System and Application event logs",
+        "Converts events to JSON",
+        "HTTP POST to server",
+        "Tracks processed events (no duplicates)",
+        "Automatic polling every 10 seconds"
+      ]
+    },
+    
+    "server": {
+      "file": "server/app.py",
+      "language": "Python 3 (Flask)",
+      "description": "REST API for log ingestion and querying",
+      "dependencies": ["Flask", "Flask-CORS"],
+      "endpoints": {
+        "POST /ingest": "Receive events from agents",
+        "GET /logs": "Query logs with filtering (host, channel, event_id, keyword, time range)",
+        "GET /hosts": "List all hosts",
+        "GET /channels": "List channels per host",
+        "GET /stats": "Get statistics",
+        "GET /health": "Health check",
+        "GET /": "Serve dashboard"
+      },
+      "database": "SQLite (auto-created at server/siem.db)"
+    },
+    
+    "dashboard": {
+      "file": "server/index.html",
+      "language": "HTML5 + Bootstrap + JavaScript",
+      "description": "Web-based log viewer and search interface",
+      "features": [
+        "Real-time statistics (total logs, hosts, channels, errors)",
+        "Log table with pagination",
+        "Filters: Host, Channel, Level",
+        "Full-text search in message",
+        "Responsive Bootstrap design",
+        "Load more functionality"
+      ]
+    }
+  },
+  
+  "example_payload": {
+    "host": {
+      "name": "WIN-01"
+    },
+    "source_type": "windows_eventlog",
+    "events": [
+      {
+        "timestamp": "2026-03-25T10:15:00Z",
+        "channel": "System",
+        "event_id": 6005,
+        "level": "Information",
+        "provider": "EventLog",
+        "message": "The Event log service was started."
+      }
+    ]
+  },
+  
+  "database_schema": {
+    "table": "logs",
+    "columns": [
+      "id (INTEGER PRIMARY KEY)",
+      "host_name (TEXT)",
+      "source_type (TEXT)",
+      "timestamp (TEXT)",
+      "channel (TEXT)",
+      "event_id (INTEGER)",
+      "level (TEXT)",
+      "provider (TEXT)",
+      "message (TEXT)",
+      "received_at (TIMESTAMP)",
+      "indices: host_name, timestamp, channel, event_id"
+    ]
+  },
+  
+  "setup_steps": [
+    "1. Run setup.bat or setup.ps1",
+    "2. Start server: cd server && python app.py",
+    "3. Start agent: cd client && python agent.py (as Administrator)",
+    "4. Open http://localhost:5000 in browser"
+  ],
+  
+  "utilities": {
+    "test_data_gen.py": "Generate 300+ sample logs for testing without waiting for real events",
+    "setup.bat": "Automated setup script for Windows (CMD)",
+    "setup.ps1": "Automated setup script for Windows (PowerShell)"
+  },
+  
+  "documentation": {
+    "QUICKSTART.md": "5-minute quick start guide",
+    "README.md": "Comprehensive documentation with examples and troubleshooting",
+    "config.json": "This file"
+  },
+  
+  "features_included": [
+    "✓ Windows Event Log collection",
+    "✓ JSON conversion and HTTP POST",
+    "✓ Event deduplication",
+    "✓ SQLite database",
+    "✓ REST API with filtering",
+    "✓ Web dashboard",
+    "✓ Host/Channel/Level/Keyword filters",
+    "✓ Full-text search",
+    "✓ Statistics view",
+    "✓ Pagination",
+    "✓ CORS enabled"
+  ],
+  
+  "features_not_included": [
+    "Authentication/Authorization",
+    "Encryption (TLS/TLS)",
+    "Log retention policies",
+    "Alerting and rules",
+    "Multi-threaded ingestion",
+    "Real-time dashboard updates",
+    "Clustering/High availability",
+    "Backup and recovery",
+    "Compliance reporting"
+  ],
+  
+  "requirements": {
+    "system": "Windows 7 SP1+",
+    "python": "3.7 or higher",
+    "browser": "Modern (Chrome, Firefox, Edge, Safari)"
+  },
+  
+  "tested_on": {
+    "os": "Windows 10, Windows Server 2019+",
+    "python": "3.8, 3.9, 3.10+",
+    "browsers": "Chrome 90+, Firefox 88+, Edge 90+"
+  },
+  
+  "next_steps": [
+    "1. Test with sample data (test_data_gen.py)",
+    "2. Create more agents on different machines",
+    "3. Add authentication to API",
+    "4. Setup alerts for error events",
+    "5. Add TLS encryption",
+    "6. Implement log retention policy",
+    "7. Setup log forwarding to external SIEM"
+  ]
+}
