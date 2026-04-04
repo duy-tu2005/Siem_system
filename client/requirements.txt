@@ -1,2 +1,2 @@
-pywin32>=302
+pywin32>=302; platform_system == "Windows"
 requests>=2.26.0

@@ -1,15 +1,9 @@
 """
-Windows Event Log collection.
+Platform-aware log collectors.
 """
 
 from datetime import datetime
-import sys
-
-try:
-    import win32evtlog
-except ImportError:
-    print("Error: win32evtlog not installed. Install with: pip install pywin32")
-    sys.exit(1)
+import platform
 
 
 LEVEL_MAP = {
@@ -21,15 +15,30 @@ LEVEL_MAP = {
 }
 
 
+try:
+    import win32evtlog
+except ImportError:
+    win32evtlog = None
+
+
 class EventCollector:
+    def __init__(self):
+        self.platform_name = platform.system().lower()
+
+    def is_supported(self) -> bool:
+        return self.platform_name == "windows" and win32evtlog is not None
+
     def collect_events(self, channel: str, last_record_id: int, max_events: int):
+        if not self.is_supported():
+            return [], last_record_id
+
         events = []
         latest_record_id = last_record_id
 
         try:
             handle = win32evtlog.OpenEventLog(None, channel)
             flags = (
-                win32evtlog.EVENTLOG_BACKWARDS_READ
+                win32evtlog.EVENTLOG_FORWARDS_READ
                 | win32evtlog.EVENTLOG_SEQUENTIAL_READ
             )
 
@@ -64,11 +73,14 @@ class EventCollector:
 
         return {
             "timestamp": timestamp,
+            "source": f"WinEventLog:{channel}",
+            "sourcetype": "windows:eventlog",
             "channel": channel,
             "event_id": event.EventID,
             "level": LEVEL_MAP.get(event.EventType, "Information"),
             "provider": event.SourceName,
             "message": message[:500],
+            "raw_event": message[:2000],
         }
 
     def _format_timestamp(self, value):

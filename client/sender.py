@@ -12,20 +12,35 @@ class EventSender:
         self.ingest_endpoint = ingest_endpoint
         self.agent_id = agent_id
 
-    def send(self, events):
+    def send(
+        self,
+        events,
+        *,
+        source_type="windows_eventlog",
+        source=None,
+        sourcetype=None,
+        host_name=None,
+    ):
         if not events:
             return True
 
         payload = {
-            "host": {"name": self.agent_id},
-            "source_type": "windows_eventlog",
+            "host": {"name": host_name or self.agent_id},
+            "source_type": source_type,
             "events": events,
         }
+        if source:
+            payload["source"] = source
+        if sourcetype:
+            payload["sourcetype"] = sourcetype
 
         try:
             response = requests.post(self.ingest_endpoint, json=payload, timeout=10)
             if response.status_code == 200:
-                print(f"[{datetime.now()}] Sent {len(events)} events to server")
+                print(
+                    f"[{datetime.now()}] Sent {len(events)} events to server "
+                    f"(source_type={source_type})"
+                )
                 return True
 
             print(

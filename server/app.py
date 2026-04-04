@@ -11,6 +11,7 @@ from routes.health import bp as health_bp
 from routes.ingest import bp as ingest_bp
 from routes.logs import bp as logs_bp
 from routes.meta import bp as meta_bp
+from syslog_listener import start_syslog_listener
 
 
 def create_app():
@@ -38,5 +39,6 @@ app = create_app()
 
 if __name__ == "__main__":
     init_db()
+    start_syslog_listener()
     print(f"SIEM Server starting on http://localhost:{PORT}")
     app.run(host=HOST, port=PORT, debug=DEBUG)
